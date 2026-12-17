@@ -2,3 +2,10 @@
 // Write "//" in URLs as "/$()/".
 
 //BACKEND_URL = http:/$()/192.168.1.10:8000
+
+// New Relic agent. The app token is the license key of the app registered in
+// CubeAPM (Mobile > Settings > Apps). The collector address is the domain
+// name of your CubeAPM server, without https://; the agent sends data to
+// https://<collector address>:443.
+NEW_RELIC_APP_TOKEN =
+NEW_RELIC_COLLECTOR_ADDRESS =

@@ -1,3 +1,53 @@
+# New Relic Instrumentation
+
+This branch contains code for New Relic instrumentation: the [New Relic iOS agent](https://docs.newrelic.com/docs/mobile-monitoring/new-relic-mobile-ios/get-started/introduction-new-relic-mobile-ios/) in the app, added with Swift Package Manager, and the [New Relic Node.js agent](https://docs.newrelic.com/docs/apm/agents/nodejs-agent/getting-started/introduction-new-relic-nodejs/) in the backend, both sending data to CubeAPM.
+
+CubeAPM works with New Relic agents as described in [using CubeAPM with New Relic agents](https://docs.cubeapm.com/instrumentation#using-cubeapm-with-new-relic-agents).
+
+## Configuration
+
+1. In CubeAPM, open **Mobile > Settings > Apps** and click **Add App**. Enter a name (the service name the app's data is stored under) and an environment, and paste a new CubeAPM license key. Each app needs a license key of its own.
+2. Copy [Config/Local.xcconfig.example](Config/Local.xcconfig.example) to `Config/Local.xcconfig` and set:
+   - `NEW_RELIC_APP_TOKEN`: the license key from step 1.
+   - `NEW_RELIC_COLLECTOR_ADDRESS`: the domain name of your CubeAPM server, e.g. `cubeapm.example.com`. The agent sends data to `https://<collector address>:443`.
+3. In [docker-compose.yml](docker-compose.yml), set `NEW_RELIC_HOST` to the same domain name, then run `make backend` again.
+4. Run `make run`.
+
+For testing, **ngrok** can be used to obtain `NEW_RELIC_COLLECTOR_ADDRESS` with HTTPS support. Run `ngrok http 3130` to create a tunnel and use the domain name provided by ngrok for both `NEW_RELIC_COLLECTOR_ADDRESS` and `NEW_RELIC_HOST`.
+
+## What gets sent
+
+| Data               | How                                                                                                                                                                                         |
+| ------------------ | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| Network requests   | Automatic for URLSession. [Api.swift](CubeShop/Api.swift) uses `async`/`await` calls, which the agent records only with `NRFeatureFlag_SwiftAsyncURLSessionSupport`, enabled in [CubeShopApp.swift](CubeShop/CubeShopApp.swift). |
+| Distributed traces | Automatic: the agent adds `traceparent` and `newrelic` headers to requests, so a checkout shows the app's request, the backend's `/checkout` and its call to `/payments/authorize` in one trace. |
+| Handled errors     | `NewRelic.recordError()` in [Shop.swift](CubeShop/Shop.swift) (failed checkout) and [Scenarios.swift](CubeShop/Scenarios.swift).                                                            |
+| Crashes            | Automatic. The report is sent when the app is launched again.                                                                                                                               |
+| Logs               | `NewRelic.logInfo()` and the other `NewRelic.log*` functions. The agent does not read `os.Logger`.                                                                                          |
+| User id            | `NewRelic.setUserId()` on sign-in and sign-out.                                                                                                                                             |
+| Custom events      | `NewRelic.recordCustomEvent("Purchase", ...)` after a successful checkout.                                                                                                                  |
+| Breadcrumbs        | `NewRelic.recordBreadcrumb("addToCart", ...)`.                                                                                                                                              |
+| Sessions           | Automatic. A session ends when the app goes to the background.                                                                                                                              |
+
+## Things to know
+
+- Crashes are not recorded while Xcode's debugger is attached, because the debugger catches them first. To test crashes, launch the app from the home screen or with `make run`, not with Xcode's Run button.
+- The agent sends data once a minute, and when the app goes to the background (`make background`).
+- New Relic's setup guide adds a build phase that uploads dSYM files to New Relic. It is not needed with CubeAPM, so this project leaves it out.
+- The license key is built into the app, as New Relic's application tokens are. Use a license key for this app only.
+
+## Troubleshooting
+
+If the app does not show up in CubeAPM, turn on the agent's logs by adding this before `NewRelic.start` in [CubeShopApp.swift](CubeShop/CubeShopApp.swift), and watch Xcode's console:
+
+```swift
+NRLogger.setLogLevels(NRLogLevelALL.rawValue)
+```
+
+For the backend, uncomment `NEW_RELIC_LOG=stdout` in [docker-compose.yml](docker-compose.yml) and run `docker compose logs backend`.
+
+---
+
 # iOS SwiftUI Instrumentation
 
 This is a sample app to demonstrate how to instrument an iOS app written in Swift (SwiftUI) with **New Relic**, sending the data to [CubeAPM](https://cubeapm.com). It is a small shop, CubeShop, that talks to a bundled backend, plus a Scenarios screen that triggers each case mobile monitoring should show: slow and failed requests, handled errors, crashes, logs, and more.

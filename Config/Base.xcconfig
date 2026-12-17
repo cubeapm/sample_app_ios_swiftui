@@ -6,4 +6,8 @@
 // ("/$()/" keeps xcconfig from reading "//" as a comment.)
 BACKEND_URL = http:/$()/localhost:8000
 
+// New Relic agent. Set both in Local.xcconfig: see Local.xcconfig.example.
+NEW_RELIC_APP_TOKEN =
+NEW_RELIC_COLLECTOR_ADDRESS =
+
 #include? "Local.xcconfig"

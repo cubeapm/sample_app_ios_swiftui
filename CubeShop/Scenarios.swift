@@ -1,4 +1,5 @@
 import Foundation
+import NewRelic
 
 /// Everything the app can be asked to do on purpose, to show how each case looks
 /// in CubeAPM. Each scenario can be run from the Scenarios tab or with a deep
@@ -84,13 +85,23 @@ enum ScenarioRunner {
             log.info("info log from the logs scenario")
             log.warning("warning log from the logs scenario")
             log.error("error log from the logs scenario")
-            return "Wrote 4 logs"
+            // The agent does not read os.Logger; send logs with its log API.
+            NewRelic.logDebug("debug log from the logs scenario")
+            NewRelic.logInfo("info log from the logs scenario")
+            NewRelic.logWarning("warning log from the logs scenario")
+            NewRelic.logError("error log from the logs scenario")
+            // A log with attributes of its own.
+            NewRelic.logAttributes([
+                "level": "INFO", "message": "log with attributes", "scenario": "logs", "attempt": 1,
+            ])
+            return "Wrote 5 logs"
         case .handledError:
             do {
                 _ = try JSONDecoder().decode(Int.self, from: Data("not a number".utf8))
                 return "No error"
             } catch {
                 log.warning("could not parse quantity: \(error.localizedDescription, privacy: .public)")
+                NewRelic.recordError(error, attributes: ["input": "not a number"])
                 return "Caught \(type(of: error))"
             }
         case .crash:
