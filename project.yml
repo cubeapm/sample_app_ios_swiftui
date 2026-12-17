@@ -1,0 +1,40 @@
+name: CubeShop
+options:
+  bundleIdPrefix: com.cubeapm
+  deploymentTarget:
+    iOS: "18.0"
+  createIntermediateGroups: true
+configFiles:
+  Debug: Config/Base.xcconfig
+  Release: Config/Base.xcconfig
+settings:
+  base:
+    SWIFT_VERSION: "6.0"
+    MARKETING_VERSION: "1.0.0"
+    CURRENT_PROJECT_VERSION: "1"
+targets:
+  CubeShop:
+    type: application
+    platform: iOS
+    sources:
+      - CubeShop
+    settings:
+      base:
+        PRODUCT_BUNDLE_IDENTIFIER: com.cubeapm.cubeshop.ios.swiftui
+        GENERATE_INFOPLIST_FILE: YES
+        INFOPLIST_KEY_UILaunchScreen_Generation: YES
+        INFOPLIST_KEY_UIApplicationSceneManifest_Generation: YES
+        INFOPLIST_KEY_CFBundleDisplayName: CubeShop iOS SwiftUI
+        TARGETED_DEVICE_FAMILY: "1"
+    info:
+      path: CubeShop/Info.plist
+      properties:
+        # Read by Api.swift. Set in Config/Base.xcconfig or Config/Local.xcconfig.
+        BackendURL: $(BACKEND_URL)
+        # cubeshop-ios-swiftui://scenario/<id> runs a scenario (see README).
+        CFBundleURLTypes:
+          - CFBundleURLName: com.cubeapm.cubeshop.ios.swiftui
+            CFBundleURLSchemes: [cubeshop-ios-swiftui]
+        # The sample backend runs over plain HTTP on your machine.
+        NSAppTransportSecurity:
+          NSAllowsLocalNetworking: true

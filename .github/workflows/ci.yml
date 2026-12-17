@@ -1,0 +1,37 @@
+name: CI
+
+on:
+  push:
+  pull_request:
+
+jobs:
+  ios:
+    runs-on: macos-latest
+    steps:
+      - uses: actions/checkout@v7
+      - name: Install XcodeGen
+        run: brew install xcodegen
+      - name: Build
+        run: |
+          xcodegen generate
+          xcodebuild -project CubeShop.xcodeproj -scheme CubeShop \
+            -destination 'generic/platform=iOS Simulator' \
+            -derivedDataPath build CODE_SIGNING_ALLOWED=NO build
+
+  backend:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v7
+      - name: Build the image and check that the backend responds
+        run: |
+          docker compose up -d --build --wait
+          for i in $(seq 1 30); do
+            curl -sf localhost:8000/health && break
+            sleep 1
+          done
+          curl -sf localhost:8000/products
+          curl -sf -X POST -H 'Content-Type: application/json' \
+            -d '{"items":[{"productId":1,"quantity":1}]}' localhost:8000/checkout
+          test "$(curl -s -o /dev/null -w '%{http_code}' localhost:8000/status/503)" = 503
+      - if: failure()
+        run: docker compose logs

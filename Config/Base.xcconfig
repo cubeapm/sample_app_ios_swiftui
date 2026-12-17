@@ -1,0 +1,9 @@
+// Settings shared by all builds. To change them for your machine, copy
+// Local.xcconfig.example to Local.xcconfig (not committed) and set them there.
+
+// Where the app reaches the sample backend. The simulator shares your Mac's
+// network, so localhost works there. On a device, use your Mac's address.
+// ("/$()/" keeps xcconfig from reading "//" as a comment.)
+BACKEND_URL = http:/$()/localhost:8000
+
+#include? "Local.xcconfig"

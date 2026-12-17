@@ -1,0 +1,4 @@
+// Copy to Local.xcconfig and adjust. Local.xcconfig is not committed.
+// Write "//" in URLs as "/$()/".
+
+//BACKEND_URL = http:/$()/192.168.1.10:8000
